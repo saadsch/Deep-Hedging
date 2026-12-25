@@ -47,6 +47,8 @@ TEST
   training half (3 seeds), evaluates once on the 285 test BRCs, and compares with
   BS delta and with base. It refuses to run twice (results/final_test.csv exists),
   so this script evaluates it only once (earlier scripts already used it).
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 import json

@@ -3,7 +3,7 @@ option_hedge.py
 ---------------
 Extension: semi-static option overlay + deep hedge.
 
-At issue the bank buys h vanilla puts per embedded down-and-in put (same
+Investor's side (short put). At issue the hedger buys h vanilla puts per embedded down-and-in put (same
 maturity, strike 100 %), pays the Black-Scholes price at that day's ATM implied
 vol plus OPT_COST of it, and HOLDS them to maturity. The index hedge is then
 rebalanced daily on the combined position (delta of the DIP minus h deltas of
@@ -20,6 +20,8 @@ the numbers of enhance_objective.py: a built-in check.
 
 Run from the project root:
   python -u src/option_hedge.py | tee results/option_hedge_log.txt
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 import time
 from pathlib import Path

@@ -5,7 +5,7 @@ The core experiment: hedge real BRCs on real S&P 500 paths.
 
   - One BRC is issued on the first trading day of every month (Dec 1999 onward),
     1-year maturity (252 trading days), strike 100 %, barrier 70 % observed daily.
-  - The bank receives the Black-Scholes price of the down-and-in put (DIP),
+  - The put SELLER (the BRC investor's side) receives the Black-Scholes price of the down-and-in put (DIP),
     computed with the 1-year at-the-money implied vol of the issue date.
   - It hedges every day by trading the S&P 500, with that day's r, q and
     implied vol, paying transaction costs. Cash earns r, shares earn q.
@@ -15,11 +15,13 @@ The core experiment: hedge real BRCs on real S&P 500 paths.
                     trained ONLY on simulated paths (parameters drawn from the
                     real history of r, q, sigma); it never sees the real paths.
 
-Result per BRC: final hedging P&L (positive = the bank gained) on 1,000 notional.
+Result per BRC: final hedging P&L (positive = the put seller gained) on 1,000 notional.
 
 Inputs : data/clean/brc_inputs.parquet (or .csv) from real_inputs.py
 Outputs: results/backtest_real.csv, figures/backtest_real.png
 Run from the project root:   python src/backtest_real.py
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 from pathlib import Path

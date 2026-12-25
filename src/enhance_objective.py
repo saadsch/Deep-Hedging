@@ -23,6 +23,8 @@ living entirely in the other half, and vice versa. 5 bp costs.
 
 Run from the project root:   python src/enhance_objective.py
 (about 40 s per training on 1 vCPU: 2 folds x len(LAMBDAS) trainings)
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 from pathlib import Path

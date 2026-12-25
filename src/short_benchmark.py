@@ -12,6 +12,8 @@ The grid of c is fixed in advance and fully reported. No training: a few seconds
 Needs results/option_hedge.csv (from option_hedge.py) for the network rows.
 
 Run from the project root:  python src/short_benchmark.py
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 from pathlib import Path
 

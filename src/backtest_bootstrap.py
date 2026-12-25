@@ -22,6 +22,8 @@ Three strategies on the same out-of-sample BRCs:
   deep (bootstrap)  network trained on bootstrapped real paths
 
 Run from the project root:   python src/backtest_bootstrap.py
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 from pathlib import Path

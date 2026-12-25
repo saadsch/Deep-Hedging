@@ -5,7 +5,8 @@ First version of the deep hedging model (Buehler, Gonon, Teichmann & Wood, 2019)
 written in pure numpy so it runs anywhere with nothing to install.
 
 Set-up (same as delta_hedge.py):
-  - the bank is SHORT the down-and-in put (DIP) embedded in the BRC
+  - SHORT side of the down-and-in put (DIP): the position of the BRC investor
+    (both_sides.py also hedges the LONG side, the position of the issuing bank)
   - it trades the underlying once a day and pays transaction costs
   - final P&L = hedge portfolio at T - payoff owed
 
@@ -23,6 +24,8 @@ so it cannot learn a full "no-trade band". It can still learn a smoother,
 cheaper hedge than Black-Scholes. Adding the previous position is the next step.
 
 Inputs r, q, sigma are PLACEHOLDERS until the OptionMetrics data is ready.
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 import numpy as np

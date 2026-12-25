@@ -1,9 +1,9 @@
 """
 delta_hedge.py
 --------------
-Benchmark for the project: the bank sells the BRC, so it is SHORT a
-down-and-in put (DIP). It hedges with the Black-Scholes delta, trading the
-underlying every day, and pays transaction costs on each trade.
+Black-Scholes delta hedge of the SHORT side of the down-and-in put (DIP), i.e. the
+position of the BRC investor. The issuing bank holds the opposite, LONG position,
+which both_sides.py hedges. The index is traded daily, with transaction costs.
 
 We simulate the underlying (geometric Brownian motion), run the hedge on every
 path, and look at the distribution of the final hedging P&L:
@@ -12,6 +12,8 @@ A perfect hedge gives P&L = 0 on every path. Daily rebalancing and transaction
 costs create a hedging error; deep hedging will try to reduce it.
 
 The inputs (r, q, sigma) are PLACEHOLDERS until the OptionMetrics data is ready.
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 import numpy as np
@@ -77,7 +79,7 @@ def simulate_delta_hedge(S0=100.0, strike=1.0, barrier=0.70, T=1.0,
     H_model = daily_barrier(H, sigma, dt)          # pricing barrier (daily monitoring)
     n_puts = notional / K                          # puts embedded in one BRC
 
-    # Premium the bank receives for the DIP at issue
+    # Premium received by the put seller at issue
     premium = n_puts * down_and_in_put(S0, K, H_model, T, r, q, sigma)
 
     S = np.full(n_paths, S0)

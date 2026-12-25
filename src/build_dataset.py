@@ -16,6 +16,8 @@ The script checks the number of columns of every file and STOPS if it does not
 match the manual, so nothing is silently mislabelled.
 
 Requirements: pandas (pyarrow optional: Parquet output, otherwise CSV)
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 import zipfile

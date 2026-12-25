@@ -21,6 +21,8 @@ Outputs
   figures/brc_par_coupon.png                SPX, implied vols, par coupon
 
 Run from the project root:   python src/real_inputs.py
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 from pathlib import Path

@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Strategy & Mean & Std & VaR$_{5\%}$ & CVaR$_{5\%}$ & Worst \\
+\midrule
+\multicolumn{6}{l}{\emph{Index only}} \\
+BS delta & $-19.1$ & $48.0$ & $-123.6$ & $-164.7$ & $-359.5$ \\
+BS delta $-0.05$ & $-22.4$ & $43.6$ & $-113.2$ & $-161.9$ & $-346.3$ \\
+BS delta $-0.13$ & $-27.7$ & $39.9$ & $-94.8$ & $-164.5$ & $-325.3$ \\
+Network & $-22.4$ & $36.5$ & $-106.2$ & $-135.7$ & $-243.3$ \\
+\midrule
+\multicolumn{6}{l}{\emph{Plus 0.25 vanilla put per embedded put}} \\
+Network & $-23.0$ & $35.4$ & $-97.9$ & $-125.3$ & $-223.3$ \\
+\midrule
+\multicolumn{6}{l}{\emph{Plus 0.50 vanilla put per embedded put}} \\
+BS delta & $-23.5$ & $39.5$ & $-98.1$ & $-144.5$ & $-350.9$ \\
+BS delta $-0.10$ & $-30.0$ & $33.7$ & $-96.3$ & $-139.4$ & $-324.5$ \\
+Network & $-24.4$ & $33.7$ & $-86.7$ & $-110.4$ & $-208.8$ \\
+\bottomrule
+\end{tabular}

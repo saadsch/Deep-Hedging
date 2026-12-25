@@ -1,0 +1,490 @@
+% Compile in the SIAM Overleaf template: replace the template's main .tex file by this
+% one and keep the template's class file (siamart*.cls). The first class found is used.
+\newif\ifsiam \siamfalse
+\newcommand{\tryclass}[1]{\ifsiam\else\IfFileExists{#1.cls}{\siamtrue\def\theclass{#1}}{}\fi}
+\tryclass{siamart250211}\tryclass{siamart220329}\tryclass{siamart190516}\tryclass{siamart171218}
+\ifsiam
+  \documentclass{\theclass}
+\else % fallback for a quick local preview only; the submitted PDF must use the SIAM class
+  \documentclass[10pt]{article}
+  \usepackage[text={5.125in,8.25in},centering]{geometry}
+  \usepackage{amsmath,hyperref,cleveref}
+  \newenvironment{keywords}{\small\noindent\textbf{Key words.} }{\par\medskip}
+  \newcommand{\headers}[2]{}
+\fi
+\usepackage{amssymb,booktabs,graphicx}
+\graphicspath{{./}{./figures/}{../figures/}}
+\newcommand{\given}{\,|\,}
+\newcommand{\CVaR}{\mathrm{CVaR}}
+\newcommand{\repo}{https://github.com/saadsch/Deep-Hedging}
+
+\headers{Hedging barrier reverse convertibles}{S. Chraibi}
+\title{Can a neural network hedge a barrier reverse convertible better than Black--Scholes?}
+\author{Saad Chraibi\thanks{HEC Lausanne, MSc in Finance. Semester project, Advanced Data Analytics
+(Prof.\ D.\ Karyampas), autumn 2026. Code: \url{\repo}.}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A barrier reverse convertible (BRC) contains a down-and-in put: the investor sells it and the issuing
+bank buys it. I test whether a neural network trained to limit tail losses hedges this put better than the
+Black--Scholes delta. Using OptionMetrics data on the S\&P 500 from December 1999 to August 2025, I issue
+a one-year product every month and hedge 285 products daily on realised prices, with transaction costs,
+always with a network trained on the other half of the sample. In a simulated Black--Scholes world the
+network cuts the average loss in the worst 5\,\% of cases by about half for the bank and by a third for the
+investor. On real prices the answer depends on the side. For the bank, the network is \emph{worse} than
+delta hedging: the tail loss rises from 38 to 67 per 1{,}000 of notional. For the investor it falls from
+165 to 136. Both differences survive a block bootstrap. A simple diagnosis explains the asymmetry: on both
+sides the network mostly learns to hold less of the index, which protects the seller of a put but removes
+protection from its buyer. For the issuing bank, the textbook hedge is not beaten.
+\end{abstract}
+
+\begin{keywords}
+deep hedging, barrier reverse convertible, down-and-in put, conditional value-at-risk, block bootstrap
+\end{keywords}
+
+\section{Introduction}
+Barrier reverse convertibles are among the most popular structured products in Switzerland. The investor
+receives a fixed coupon, well above the interest rate, and gets the capital back at maturity unless the
+underlying has fallen through a barrier during the life of the product. In that case the investor bears the
+loss of the underlying. The coupon is high because the investor has sold an option. Formally,
+\begin{equation}\label{eq:brc}
+  \text{BRC} = \text{bond} + \text{coupon} - \text{down-and-in put}.
+\end{equation}
+
+The issuing bank holds the other side: it owns the down-and-in put and pays for it through the coupon. It
+does not want to bet on the index, so it hedges the put by trading the index every day. This is a hard
+option to hedge. Its value depends on whether a barrier is touched, and its sensitivity to the index, the
+delta, changes quickly when the index comes close to that barrier.
+
+The textbook hedge uses the delta of the Black--Scholes model \cite{black1973}. That model assumes constant
+volatility, continuous trading and no costs, and none of this holds in practice. \emph{Deep hedging}
+\cite{buehler2019} replaces the formula by a neural network that is trained directly on the final hedging
+result, costs included. The idea is attractive for a barrier option, precisely because the formula is
+fragile there. But a network is only as good as the paths it is trained on, and evidence on simulated
+markets says little about real ones.
+
+This paper makes three contributions. First, it tests deep hedging for a common Swiss product on 25 years of
+real prices, including the crises of 2008, 2020 and 2022, with market inputs observed every day. Second, it
+runs the \emph{same} experiment for both sides of the option. This turns out to matter more than any detail
+of the network. Third, it explains the result with a regression that any reader can check: most of what the
+network does can be summarised as holding less of the index.
+
+The main finding is negative for the question I started with. The network does not help the issuing bank; it
+makes its tail losses clearly larger. The same network, with the same settings, helps the investor.
+
+\section{The research question and the relevant literature}
+\subsection{Question and hypothesis}
+The question is: \emph{does a hedge learned by a neural network reduce the tail losses from hedging the
+down-and-in put of a BRC, compared with the Black--Scholes delta, on real market paths?} The hypothesis
+stated in my proposal was that it does, because hedging errors were expected to concentrate in crashes,
+near the barrier. The proposal also fixed what a failure would mean: if delta hedging is not beaten, that is
+the finding.
+
+\subsection{Pricing and hedging barrier options}
+Down-and-in puts have a closed-form price in the Black--Scholes model \cite{reiner1991,hull}. The formula
+assumes that the barrier is watched continuously, while the products considered here check it once a day.
+Broadie, Glasserman and Kou \cite{broadie1997} show that a daily barrier is well approximated by a
+continuous barrier that is shifted slightly, and I use their correction.
+
+With transaction costs, continuous rebalancing is infinitely expensive. Leland \cite{leland1985} adjusts the
+volatility in the formula; Whalley and Wilmott \cite{whalley1997} show that it is better to trade only when
+the hedge has moved out of a band around the delta. A simple version of that band is one of my benchmarks.
+
+\subsection{Deep hedging}
+Buehler, Gonon, Teichmann and Wood \cite{buehler2019} train networks to minimise a convex risk measure of
+the final profit and loss (P\&L) and report gains over the classical hedge in a simulated Heston market with costs.
+Two later strands are close to this work. Chen et al.\ \cite{chen2024} apply reinforcement learning to barrier
+options. Ma \cite{ma2025} trains on bootstrapped crisis data to control tail risk. Fran\c{c}ois et
+al.\ \cite{francois2024} hedge S\&P 500 options and find that information about the implied volatility
+surface helps. My setting differs in the product, a one-year down-and-in put, and in
+comparing both sides of the same contract.
+
+\subsection{Structured products and the volatility premium}
+Wallmeier and Diethelm \cite{wallmeier2009} study barrier reverse convertibles with several underlyings on
+the Swiss market. The economics of the embedded option are those of any index put. Buyers of index options have
+on average paid more than the options were later worth, a \emph{variance risk premium}
+\cite{bakshi2003,carr2009}. The bank in \cref{eq:brc} is the buyer: it should earn in crashes and lose
+slowly in calm markets. The investor is the seller, with the opposite profile. This simple fact is the key
+to the results below.
+
+\section{The methodology applied}\label{sec:method}
+\subsection{The product}
+Each product has a notional of 1{,}000, a maturity of $N=252$ trading days, a strike equal to the index
+level at issue, $K=S_0$, and a barrier $H=0.7\,S_0$ that is checked at every daily close. The embedded
+position is $n=1000/K$ down-and-in puts, each paying
+\begin{equation}
+  X = \mathbf{1}\Bigl\{\min_{0\le i\le N} S_i \le H\Bigr\}\,(K-S_N)^+ .
+\end{equation}
+The put is priced with the closed formula using the shifted barrier
+$H e^{-0.5826\,\sigma\sqrt{\Delta}}$, $\Delta=1/252$. As a check, for a rate of 3\,\%, a dividend yield of
+1.5\,\% and a volatility of 20\,\%, the formula gives 2.110 per 100 of index level and a Monte Carlo
+simulation with 200{,}000 paths gives $2.103\pm0.034$.
+
+\subsection{Hedging profit and loss}
+Let $\phi=+1$ for the bank, which is long the put, and $\phi=-1$ for the investor, who is short. A hedger
+who holds $\theta_i$ index units per put during day $i$ ends with
+\begin{equation}\label{eq:pnl}
+  \Pi = \phi\,n\,(X - P_0 G_0) + n\sum_{i=0}^{N-1}\theta_i\bigl(S_{i+1}e^{q_i\Delta}-S_i e^{r_i\Delta}\bigr)G_{i+1}
+        - \kappa\, n\sum_{i=0}^{N}\lvert\theta_i-\theta_{i-1}\rvert\,S_i\,G_i ,
+\end{equation}
+where $P_0$ is the option premium, $r_i$ and $q_i$ are that day's one-year interest rate and dividend yield,
+$G_i$ is the value at maturity of one unit of cash on day $i$, $\kappa$ is the proportional cost (5 basis
+points), and $\theta_{-1}=\theta_N=0$: the hedge is opened and closed at the hedger's expense. Without
+costs, the P\&L of the bank and of the investor are exact mirror images. The analysis covers the option and
+its hedge only; the bond part of the product has no market risk of interest here.
+
+\subsection{Strategies}
+All strategies are applied to the same products:
+\begin{itemize}
+\item \emph{No hedge}: $\theta_i=0$.
+\item \emph{BS delta}: $\theta_i=-\phi\,\delta_i$, where $\delta_i$ is the Black--Scholes delta of the
+down-and-in put, recomputed daily with that day's inputs. After the barrier is hit the option is an ordinary
+put, and its delta is used.
+\item \emph{BS delta with a no-trade band}: the position is changed only when the target has moved by more
+than 0.05.
+\item \emph{Network}: a learned correction to the delta,
+\begin{equation}\label{eq:net}
+  \theta_i = -\phi\,\delta_i + 0.3\,\tanh\bigl(f_w(z_i)\bigr),\qquad
+  z_i=\Bigl(\ln\tfrac{S_i}{S_0},\ 1-\tfrac{i}{N},\ \mathbf{1}\{\text{barrier hit}\},\ -\phi\,\delta_i\Bigr).
+\end{equation}
+\end{itemize}
+The function $f_w$ is a feed-forward network with two hidden layers of 16 $\tanh$ units, 369 parameters in
+total. Its last layer starts at zero, so training starts exactly at the Black--Scholes hedge and the network
+has to earn every deviation from it. I use a small network because the inputs are few and because a
+369-parameter correction can be inspected.
+
+\subsection{Objective}
+The network minimises
+\begin{equation}\label{eq:obj}
+  \min_{w,\,v}\ \Bigl\{ v+\tfrac{1}{0.05}\,\mathbb{E}\bigl[(L-v)^+\bigr] \Bigr\} + \lambda\,\mathbb{E}[L],\qquad L=-\Pi .
+\end{equation}
+The first term is the conditional value-at-risk (CVaR) of the loss at the 5\,\% level, that is, the average
+loss in the worst 5\,\% of cases, in the form of Rockafellar and Uryasev \cite{rockafellar2000}. The second
+term penalises a low average. I use $\lambda=1$. Gradients of \cref{eq:pnl,eq:obj} are written out by hand
+and were checked against finite differences. Training uses Adam \cite{kingma2015} with a learning rate of
+$10^{-3}$, 300 steps and batches of 500 paths.
+
+\subsection{Training paths}\label{sec:boot}
+There are only about 25 independent years of data, far too few one-year paths to train on. I therefore build
+10{,}000 artificial years with a block bootstrap \cite{kunsch1989}: random blocks of 21 consecutive
+days are drawn from the training period and joined. Each block keeps its real daily returns and its real
+$r$, $q$ and implied volatility, so that crashes, volatility clusters and rebounds inside a month are kept.
+
+Two versions are compared. In the \emph{raw} version the returns are used as they are, so they contain the
+long-run rise of the stock market. In the \emph{de-meaned} version the average return of the training period
+is removed and replaced by the return implied by the interest rate and the dividend yield. The reason is that
+a hedger should not be rewarded for betting on the market going up.
+
+\subsection{Out-of-sample design}
+The sample is cut on 1 July 2012. Networks trained only on data before that date are tested on products that
+live entirely after it, and the reverse. Of the 297 monthly products, the 12 that straddle the cut are
+dropped and 285 remain. No network ever sees the period it is tested on. One of the two halves is therefore
+tested with a network trained on \emph{later} data. This is a cross-validation, not a trading simulation. Every
+network is trained with three random seeds and results are averaged over seeds.
+
+\subsection{Uncertainty}
+Products are issued monthly and last a year, so neighbouring products share most of their path. Treating them
+as independent would badly overstate the evidence. Confidence intervals come from 5{,}000 bootstrap samples of
+blocks of 12 consecutive issue months.
+
+\section{The data set: its source, and how it was cleaned}\label{sec:data}
+\subsection{Source}
+All market data come from OptionMetrics IvyDB US \cite{ivydb}, accessed at CEDIF, the financial data centre
+of HEC Lausanne. The data are licensed and cannot be redistributed. The repository therefore contains the code
+and the instructions to obtain them, but not the data. Four tables are used for the S\&P 500 index, from
+1 December 1999 to 29 August 2025:
+\begin{itemize}
+\item daily index levels (6{,}476 trading days);
+\item the zero-coupon interest rate curve (261{,}271 rows);
+\item the dividend yield implied by option prices, by expiration (155{,}209 rows);
+\item the implied volatility surface, by maturity and delta (2{,}339{,}506 rows).
+\end{itemize}
+The original files cover all US securities. The volatility surface alone consists of 309 monthly files of
+several hundred megabytes each, which were filtered to the index on the CEDIF computer.
+
+\subsection{Cleaning}
+The cleaning code checks the number of columns of each file against the manual and stops if they differ. It then
+\begin{itemize}
+\item removes duplicated rows, which can arise when an interrupted extraction is resumed;
+\item removes volatilities coded $-99.99$, the provider's code for ``not computed'' (for example, the
+10-day maturity did not exist in the early years);
+\item takes the absolute value of prices, because a negative price means that the bid--ask midpoint is reported;
+\item merges two formats of the dividend file, which gained a column over time;
+\item converts rates and yields from per cent, after checking their median.
+\end{itemize}
+
+\subsection{Constructed variables}
+For each day I compute the one-year rate $r$ and dividend yield $q$ by linear interpolation at 365 days, and
+two volatilities from the 365-day put smile: at a strike of 100\,\% of the index (``at the money'') and at 70\,\%,
+the level of the barrier. All inputs are available on 6{,}469 days.
+
+One limitation is important. On 80\,\% of days the 70\,\% strike lies below the lowest strike of the surface,
+and the last available volatility is used. The volatility at the barrier is therefore probably understated.
+
+\subsection{What the data say about the product}
+\Cref{fig:coupon} shows the coupon that makes the product worth exactly its issue price. With the at-the-money
+volatility its median is 4.7\,\%, and it ranges from 0.8\,\% to 20\,\%, with peaks in November 2008 and March
+2020. With the volatility at the barrier the median is 8.5\,\%. The choice of volatility thus almost doubles
+the coupon, because a single number cannot describe a market in which protection against large falls is more
+expensive. I therefore report all results for both premia. They bracket the fair price of the option from
+below and, probably, from above.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{brc_par_coupon.png}
+\caption{Index level, one-year implied volatility and fair coupon of a one-year BRC, 1999--2025. The coupon
+follows the implied volatility: it is the price of crash protection sold by the investor.}
+\label{fig:coupon}
+\end{figure}
+
+\section{The implementation}\label{sec:impl}
+The code is written in Python and runs in the course workspace on a single processor. Each stage is one script
+that reads what the previous stage saved:
+\begin{enumerate}
+\item \texttt{extraction/extract\_cedif.ps1} filters the licensed files at CEDIF;
+\item \texttt{build\_dataset.py} cleans them;
+\item \texttt{real\_inputs.py} computes the daily inputs and \cref{fig:coupon};
+\item \texttt{simulation\_check.py} runs the controlled experiment of \cref{sec:sim};
+\item \texttt{both\_sides.py} runs the main experiment;
+\item \texttt{option\_hedge.py} and \texttt{short\_benchmark.py} run the extensions for the investor;
+\item \texttt{analyse\_results.py} computes confidence intervals and the diagnosis;
+\item \texttt{make\_paper\_assets.py} writes every results table and the remaining figures.
+\end{enumerate}
+
+The network and its gradients are written in \texttt{numpy}, without a deep-learning library. This keeps the
+whole method visible in about a hundred lines, at the price of a small network. The main experiment trains 48
+networks in about ten minutes. All random seeds are fixed. Stages 4, 7 and 8 need no licensed data, so a reader
+without access to OptionMetrics can still run the method and rebuild the results tables from the saved
+results.
+
+Four automatic tests cover the points where a mistake would be most costly: the option price against Monte
+Carlo; the gradient of the P\&L against finite differences; the mirror-image property of the two sides without
+costs; and the sign of the bank's position, which must gain when the market crashes. The last test exists for a
+reason. An earlier version of the code hedged only the short side of the put and described it as the bank's.
+The error was found by comparing the code with \cref{eq:brc}. The main experiment was then rebuilt for both
+sides, and its investor side reproduces the earlier numbers exactly.
+
+\section{Results}
+All results are P\&L per 1{,}000 of notional. Higher is better, except for the standard deviation and costs.
+VaR and CVaR are shown as P\&L, so a more negative number is a larger loss.
+
+\subsection{A controlled experiment}\label{sec:sim}
+I first train and test in the same Black--Scholes world, with 10{,}000 new paths for the test
+(\cref{tab:sim}). The network beats the delta hedge on both sides: the CVaR improves by 49\,\% for the bank and
+by 31\,\% for the investor. Daily rebalancing and costs leave room for improvement near the barrier, and the
+network finds it. It accepts a higher standard deviation in exchange, as the objective asks. The method
+works when the training world is the true world.
+
+\begin{table}[t]
+\centering\small
+\caption{Controlled experiment: training and testing in the same Black--Scholes world, 5 bp costs.}
+\label{tab:sim}
+\input{tables/simulation}
+\end{table}
+
+\subsection{Real paths: the two sides}
+\Cref{tab:atm} gives the main result, with the option priced at the at-the-money volatility.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Out-of-sample hedging P\&L on 285 real products, premium at the at-the-money volatility, 5 bp costs.
+Networks are averaged over three seeds.}
+\label{tab:atm}
+\input{tables/main_atm}
+\end{table}
+
+\emph{The delta hedge works.} For the bank it reduces the CVaR from $-102$ to $-38$, and for the investor from $-301$
+to $-165$. The two sides are not equally risky: the investor's hedged tail loss is more than four times the
+bank's. A buyer of an option can lose the premium and some hedging error; a seller can lose much more.
+
+\emph{For the bank, the network is worse.} The network trained on de-meaned history has a CVaR of $-67$ against
+$-38$ for the delta, a larger standard deviation and a lower average. The network trained on raw history is also
+worse, at $-55$.
+
+\emph{For the investor, the network is better.} The de-meaned network improves the CVaR from $-165$ to $-136$,
+reduces the standard deviation by 24\,\% and the worst loss by 32\,\%, at a cost of 3.2 in average P\&L. The raw
+version does not improve the CVaR. De-meaning is what makes the difference for the investor, but it does not
+help the bank.
+
+\emph{The no-trade band is a cheap improvement.} It saves a quarter of the costs. Its effect on the tail is
+small for both sides.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{As \cref{tab:atm}, with the premium at the volatility of the barrier strike.}
+\label{tab:skew}
+\input{tables/main_skew}
+\end{table}
+
+With the higher premium (\cref{tab:skew}) the averages change sign, as they must: the bank now pays more for the
+option and loses 21 on average, and the investor earns 16. This is the variance risk premium seen from both
+sides. The comparison between hedges does not change: the de-meaned network has a CVaR of $-128$ against $-87$ for
+the bank, and $-88$ against $-106$ for the investor.
+
+\subsection{Is it more than chance?}
+\Cref{fig:cvar,tab:diff} show the differences with block-bootstrap intervals. For the de-meaned network, all four
+intervals for the CVaR exclude zero: the network is worse for the bank and better for the investor, under both
+premia. For the raw network, no interval excludes zero. The changes in the networks' average P\&L are also not
+distinguishable from zero. The no-trade band has no measurable effect on the tail.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{cvar_differences.png}
+\caption{Change in CVaR$_{5\%}$ of the two networks against the delta hedge, with 95\,\% block-bootstrap
+intervals. The de-meaned network helps the investor and hurts the bank.}
+\label{fig:cvar}
+\end{figure}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Differences to the delta hedge (positive = better). \emph{Tilt} is the constant number of extra index
+units per put that best mimics the network, and $R^2$ the share of its deviations that this constant explains.}
+\label{tab:diff}
+\input{tables/differences}
+\end{table}
+
+\subsection{Why the two sides differ}
+The network adds a correction to the delta. How much of that correction is simply a constant index position?
+Holding 0.05 more index units per put changes the P\&L of each product by a known amount. I regress the
+difference between the network and the delta hedge on that amount. The slope gives the constant position that best
+mimics the network, the \emph{tilt} in \cref{tab:diff}.
+
+The de-meaned network has a negative tilt everywhere: $-0.09$ and $-0.17$ for the bank, $-0.14$ and $-0.08$ for the
+investor. A constant alone explains between 67\,\% and 87\,\% of its deviations. On both sides, the network has
+mainly learned to hold less of the index than the delta prescribes.
+
+This has opposite consequences. The investor is short a put and suffers when the market falls, so holding less
+of the index is protection. The bank is long a put. It \emph{already} gains when the market falls, and it holds the
+index as a hedge against rising markets. By holding less, it removes the hedge it needs.
+\Cref{fig:issue,tab:periods} show this. For the bank, the network does better on products that lived through 2008 (an
+average of 94 against 74) and worse in the 242 other cases ($-3.3$ against 4.9). Its largest losses are on
+products issued close to the market lows, between December 2008 and May 2009 and in April and May 2020, just before
+strong recoveries.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{pnl_by_issue.png}
+\caption{Hedging P\&L of each product by issue date, at-the-money premium. The investor's losses cluster in products
+issued before a crisis; these are the products on which the bank gains.}
+\label{fig:issue}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Average P\&L by issue period, at-the-money premium. Periods are products alive during the 2008 crisis
+(issued October 2007 to March 2009), the Covid crash (April 2019 to March 2020) and the 2022 bear market
+(October 2021 to October 2022). Number of products in parentheses.}
+\label{tab:periods}
+\input{tables/periods}
+\end{table}
+
+For the investor, the tilt is not the whole story. \Cref{tab:extra} compares the network with a delta hedge
+that always holds a constant amount less. A constant of 0.05 costs the same average P\&L as the network but leaves the CVaR
+at $-162$, and no constant between 0 and 0.30 brings it below $-161.9$, against $-136$ for the network. The network also
+decides \emph{when} to hold less.
+
+Why does the network not learn to do the opposite for the bank, as it does in the simulation? The controlled experiment shows
+that neither the architecture nor the training is at fault. What remains is the difference between the training paths
+and the real ones. The bootstrap joins unrelated months, so long recoveries and slow declines of
+volatility, which matter most to the owner of an option, are broken into pieces. I consider this the most likely
+cause, but the experiments here do not prove it.
+
+\subsection{An extension for the investor: adding an option}
+An index position cannot protect against a change in volatility; an option can. In a last experiment the investor
+buys 0.25 or 0.5 ordinary puts with the same strike and maturity for each embedded put, pays 1\,\% of their
+price as a cost, and holds them to maturity. The network then hedges the combined position (\cref{tab:extra}).
+With 0.5 put the CVaR improves to $-110$, which is 33\,\% better than the plain delta hedge, for an average cost of
+5.3. The option alone improves the CVaR but not the worst case; the combination improves both. All amounts tried are
+reported, and 0.5, the largest, should not be read as an optimum.
+
+\begin{table}[t]
+\centering\small
+\caption{Investor's side, at-the-money premium: constant shorts and vanilla puts. ``BS delta $-c$'' holds $c$ fewer
+index units per put than the delta.}
+\label{tab:extra}
+\input{tables/investor_extra}
+\end{table}
+
+\subsection{Limitations}
+\begin{itemize}
+\item \emph{Few independent observations.} The 285 products overlap and cover about 25 years. The tail rests on a
+handful of episodes, above all 2008 and 2020.
+\item \emph{Design choices.} De-meaning and $\lambda=1$ were chosen while looking at the investor's results on the same
+285 products, after trying $\lambda\in\{0,1,3,10\}$. The investor's gain may therefore be optimistic. For the bank, the design was
+applied unchanged, so its result was not tuned, but a design made for the bank might do better.
+\item \emph{One volatility.} The delta uses a flat volatility. A model with a volatility smile would give a stronger
+benchmark.
+\item \emph{Changes from the proposal.} I replaced the free data by OptionMetrics, because a one-year volatility is needed to price
+a one-year option. I did not carry out the comparison with a recurrent network, the regime model and the Swiss index; the second side of the contract and the
+diagnosis took their place. The objective uses the 5\,\% tail instead of 2.5\,\%, for which 285 products leave
+only 7 or 8 observations; both are reported.
+\end{itemize}
+
+\section{Conclusion}
+I asked whether a neural network can hedge the down-and-in put of a barrier reverse convertible better than the
+Black--Scholes delta. For the issuing bank, on 25 years of real prices, it cannot: a network that halves
+the tail loss in simulation increases it by about 80\,\% on real paths. For the investor's side, the same network reduces it by 18\,\%.
+
+Three lessons go beyond this product. A good result in a simulated market is not evidence about a real one. A
+learned hedge should be tested on both sides of the contract: a strategy that looks like skill on one side may be a simple
+market position, and the other side reveals it. And before a network is praised or blamed, it is worth asking what
+simple rule it resembles; here one constant explains most of it.
+
+The natural next step is to train the bank's network on paths that keep a full market cycle, for example with much longer
+blocks or a model with stochastic volatility, and to let it trade options, with the settings fixed before looking at the test
+products.
+
+\appendix
+\section{Declaration of tools used}
+\textbf{Claude (Anthropic)} was used throughout this project.
+\begin{itemize}
+\item \emph{Code.} Claude wrote most of the code in the repository from my instructions: the extraction and
+cleaning scripts, the pricing and hedging code, the network and its training, the statistical analysis, the tests and the
+figures. Each file says so in its header. Claude also proposed several design choices, including the
+de-meaned bootstrap, the mean-CVaR objective and the comparison with a constant index position.
+\item \emph{Text.} Claude drafted this paper from the results; I reviewed and edited it.
+\item \emph{My part.} I chose the question and the product, wrote the proposal, obtained and extracted the data at CEDIF, ran the
+experiments on Nuvolos, and decided which directions to follow. I am responsible for all of the content.
+\end{itemize}
+\textbf{Other sources.} The barrier option formula follows \cite{reiner1991,hull}, the barrier correction
+\cite{broadie1997} and the CVaR formulation \cite{rockafellar2000}; all were implemented from the formulas. No code was
+knowingly copied from another repository. Published libraries: \texttt{numpy}, \texttt{pandas}, \texttt{scipy}, \texttt{matplotlib},
+\texttt{pyarrow}.
+
+\begin{thebibliography}{99}
+\bibitem{bakshi2003} {\sc G.~Bakshi and N.~Kapadia}, {\em Delta-hedged gains and the negative market volatility risk
+premium}, Review of Financial Studies, 16 (2003), pp.~527--566.
+\bibitem{black1973} {\sc F.~Black and M.~Scholes}, {\em The pricing of options and corporate liabilities}, Journal of
+Political Economy, 81 (1973), pp.~637--654.
+\bibitem{broadie1997} {\sc M.~Broadie, P.~Glasserman, and S.~Kou}, {\em A continuity correction for discrete barrier
+options}, Mathematical Finance, 7 (1997), pp.~325--349.
+\bibitem{buehler2019} {\sc H.~Buehler, L.~Gonon, J.~Teichmann, and B.~Wood}, {\em Deep hedging}, Quantitative Finance, 19
+(2019), pp.~1271--1291.
+\bibitem{carr2009} {\sc P.~Carr and L.~Wu}, {\em Variance risk premiums}, Review of Financial Studies, 22 (2009),
+pp.~1311--1341.
+\bibitem{chen2024} {\sc J.~Chen, Y.~Fu, J.~C. Hull, Z.~Poulos, Z.~Wang, and J.~Yuan}, {\em Hedging barrier options using
+reinforcement learning}, Journal of Investment Management, 22 (2024), pp.~16--25.
+\bibitem{francois2024} {\sc P.~Fran\c{c}ois, G.~Gauthier, F.~Godin, and C.~O. P\'erez-Mendoza}, {\em Enhancing deep hedging
+of options with implied volatility surface feedback information}, arXiv:2407.21138, 2024.
+\bibitem{hull} {\sc J.~C. Hull}, {\em Options, Futures, and Other Derivatives}, Pearson.
+\bibitem{kingma2015} {\sc D.~P. Kingma and J.~Ba}, {\em Adam: A method for stochastic optimization}, in International
+Conference on Learning Representations, 2015.
+\bibitem{kunsch1989} {\sc H.~R. K\"unsch}, {\em The jackknife and the bootstrap for general stationary observations}, Annals
+of Statistics, 17 (1989), pp.~1217--1241.
+\bibitem{leland1985} {\sc H.~E. Leland}, {\em Option pricing and replication with transactions costs}, Journal of Finance, 40
+(1985), pp.~1283--1301.
+\bibitem{ma2025} {\sc Y.~Ma}, {\em Deep hedging to manage tail risk}, arXiv:2506.22611, 2025.
+\bibitem{ivydb} {\sc OptionMetrics}, {\em IvyDB US File and Data Reference Manual, Version 7.0}.
+\bibitem{reiner1991} {\sc E.~Reiner and M.~Rubinstein}, {\em Breaking down the barriers}, Risk, 4 (1991), pp.~28--35.
+\bibitem{rockafellar2000} {\sc R.~T. Rockafellar and S.~Uryasev}, {\em Optimization of conditional value-at-risk}, Journal of
+Risk, 2 (2000), pp.~21--41.
+\bibitem{wallmeier2009} {\sc M.~Wallmeier and M.~Diethelm}, {\em Market pricing of exotic structured products: The case of
+multi-asset barrier reverse convertibles in Switzerland}, Journal of Derivatives, 17 (2009), pp.~59--72.
+\bibitem{whalley1997} {\sc A.~E. Whalley and P.~Wilmott}, {\em An asymptotic analysis of an optimal hedging model for option
+pricing with transaction costs}, Mathematical Finance, 7 (1997), pp.~307--324.
+\end{thebibliography}
+\end{document}

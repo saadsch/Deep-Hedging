@@ -5,9 +5,20 @@ __pycache__/
 .vscode/
 .pytest_cache/
 .DS_Store
+token.txt
 
-data/raw/
-data/processed/
-data/cedif/*
-!data/cedif/README.md
+# licensed OptionMetrics data: never committed
 data/
+
+# LaTeX build files
+paper/figures/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/main.pdf
+
+# one-off update files
+update_repo.sh
+repo_update.zip

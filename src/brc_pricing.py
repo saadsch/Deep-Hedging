@@ -4,7 +4,7 @@ brc_pricing.py
 Black-Scholes pricing of the Barrier Reverse Convertible (BRC) on SPX.
 
 BRC = zero-coupon bond (notional + coupon)  MINUS  N/(K*S0) down-and-in puts.
-The bank is short the down-and-in put; this is the position we hedge later.
+The investor is SHORT the down-and-in put, the issuing bank is LONG it.
 
 Contents
   1. down_and_in_put()      closed form (Reiner-Rubinstein 1991, as in Hull),
@@ -17,6 +17,8 @@ Contents
 The inputs at the bottom (r, q, sigma) are PLACEHOLDERS for testing only.
 They will be replaced by values from the OptionMetrics data
 (zero curve, index dividend yield, volatility surface).
+
+Written with Claude (Anthropic); see the declaration of tools in the paper.
 """
 
 import numpy as np

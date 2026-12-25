@@ -1,134 +1,54 @@
 # Can a neural network hedge a barrier reverse convertible better than Black-Scholes?
 
 Semester project, Advanced Data Analytics, HEC Lausanne (Prof. D. Karyampas), autumn 2026.
-Author: Saad Chraibi.
+Author: Saad Chraibi. Paper: `paper.pdf`. Recording: **LINK TO ADD**.
 
----
+A barrier reverse convertible (BRC) contains a down-and-in put, sold by the investor and bought by the issuing
+bank. This project hedges that put daily on 285 real one-year products (S&P 500, 1999-2025) with the
+Black-Scholes delta and with a neural network trained to limit tail losses, for both sides of the contract.
 
-## 1. The question in one paragraph
+**Result.** For the bank, the network is worse than the delta hedge; for the investor, it is better. On both
+sides it mainly learns to hold less of the index, which protects a put seller and exposes a put buyer.
 
-Barrier reverse convertibles (BRCs) are among the most sold structured products in
-Switzerland. The investor earns a fixed coupon but **sells a down-and-in put** to the
-issuing bank. The bank therefore holds that put and must hedge it by trading the
-underlying index. The put is hard to hedge: its delta jumps when the index nears the
-barrier, so hedging errors pile up in crashes, exactly when they hurt most. **This
-project tests, on real market paths from 2000 to 2026, whether hedges learned by
-machine learning lose less in the tail than the textbook Black-Scholes delta hedge.**
-
-## 2. The product (fixed before any result is seen)
-
-| Feature | Base case | Robustness |
-|---|---|---|
-| Underlying | S&P 500 | SMI |
-| Maturity | 1 year (252 trading days) | – |
-| Strike | 100 % of the index on issue date | – |
-| Barrier | 70 % of issue level | 60 %, 80 % |
-| Barrier monitoring | daily, on closing prices | – |
-| Coupon | fair coupon from the pricing model on issue date | – |
-| Issue dates | every trading day (overlapping products) | monthly (non-overlapping check) |
-
-Decomposition: **investor = zero-coupon bond + coupon − down-and-in put**.
-The bank is long the down-and-in put and hedges it with the index.
-
-## 3. Hedging strategies compared
-
-| # | Strategy | Role |
-|---|---|---|
-| 1 | No hedge | Floor |
-| 2 | Black-Scholes delta, rebalanced daily | Industry benchmark |
-| 3 | Black-Scholes delta with a no-trade band | Benchmark that saves costs |
-| 4 | Feed-forward neural network | ML hedge (weeks 7-8) |
-| 5 | LSTM using recent price history | ML hedge (week 8) |
-| 6 | Reinforcement-learning hedge | Optional extension (week 13) |
-
-The neural networks output a hedge ratio each day and are trained to **minimise the
-Expected Shortfall (97.5 %) of the final hedging P&L**, including transaction costs.
-Market regimes (calm, stressed) are found with a **Gaussian mixture model** (week 12)
-and used both as a network input and to split the results.
-
-## 4. Evaluation (fixed in advance)
-
-- Out-of-sample only: train on early years, test on later years, walking forward.
-  No product in the test set may overlap the training period.
-- Metrics on hedging P&L: **Expected Shortfall 97.5 %**, mean, standard deviation, turnover.
-- Results reported separately for calm periods and for 2008, 2020 and 2022.
-- **Hypothesis:** learned hedges reduce tail losses near the barrier.
-  A null result is reported as such: it would mean delta hedging is hard to beat on real paths.
-
-## 5. Data
-
-| Data | Source | Used for |
-|---|---|---|
-| S&P 500 price and total-return index | Yahoo Finance | Underlying, dividend yield |
-| SMI | Yahoo Finance | Robustness underlying |
-| VIX, VIX3M | FRED | Implied volatility (pricing, network input) |
-| SKEW index | CBOE | Price of crash protection (network input) |
-| US 3-month and 1-year rates | FRED | Discounting |
-| Swiss 3-month rate (monthly) | FRED / OECD | Discounting, SMI |
-| Implied volatility by moneyness and maturity | CEDIF (Bloomberg or OptionMetrics) | The volatility smile, see `data/cedif/README.md` |
-
-## 6. Known limits (to state in the paper)
-
-- **Volatility smile.** Without CEDIF data, the put is priced with one volatility (VIX),
-  which underprices it, since out-of-the-money puts trade at higher implied volatility.
-  Both hedges face the same pricing model, so the comparison stays fair; P&L is measured on real paths.
-- **Maturity mismatch.** The VIX is a 30-day volatility; the product lasts one year.
-  The 12-month implied volatility from CEDIF fixes this.
-- **Overlapping products** are not independent: hence walk-forward splits and a monthly check.
-- **Few crises.** Only a handful of real stress episodes, so tail results carry wide uncertainty.
-- **Swiss rates** are monthly on FRED; replace with daily SARON if available.
-
-## 7. Reproduce the data
+## Install
 
 ```bash
 pip install -r requirements.txt
-python src/download_data.py   # raw files    -> data/raw/
-python src/clean_data.py      # clean panels -> data/processed/  (+ data_report.md)
-python src/make_figures.py    # figures      -> figures/
 ```
 
-Outputs: `panel_spx.csv` and `panel_smi.csv`, one row per trading day with price, log
-return, realised volatility, VIX, VIX3M, SKEW, rates, dividend yield and the volatility
-risk premium.
+## Run, in this order (from the project root)
 
-## 8. Running time and resources (requirement 4.24)
+| Step | Command | What it does | Time | Licensed data? |
+|---|---|---|---|---|
+| 1 | `extraction/extract_cedif.ps1` | keeps the S&P 500 rows of the raw files (at CEDIF, Windows) | ~1.5 h | yes |
+| 2 | `python src/build_dataset.py` | cleans the data, writes `data/clean/` | 1 min | yes |
+| 3 | `python src/real_inputs.py` | daily rate, dividend yield, volatilities, fair coupon (figure 1) | 2 min | yes |
+| 4 | `python -u src/simulation_check.py` | controlled experiment in a simulated market | 2 min | no |
+| 5 | `python -u src/both_sides.py` | **main experiment**, bank and investor | 10 min | yes |
+| 6 | `python -u src/option_hedge.py` | investor's side with an added option | 4 min | yes |
+| 7 | `python src/short_benchmark.py` | investor's side, constant index shorts | 10 s | yes |
+| 8 | `python src/analyse_results.py` | confidence intervals and diagnosis | 10 s | no |
+| 9 | `python src/make_paper_assets.py` | all results tables and figures 2-3 | 10 s | no |
 
-Everything runs in the course's Nuvolos workspace; no other resource is needed.
-Data download and cleaning: about 2 minutes. Model training: to be measured and stated
-here once the models exist (target: under 30 minutes on CPU for the full run).
+Everything runs in the course's Nuvolos workspace (1 vCPU, 4 GB). No other resource is needed. Seeds are fixed.
+Without the licensed data, steps 4, 8 and 9 still run, because the results of steps 5-7 are saved in `results/`.
 
-## 9. Data licences (requirement 4.15)
+Tests, without licensed data: `python tests/test_core.py`
 
-| Data | Committed to this repository? |
-|---|---|
-| FRED series (rates) | To be checked per series: some FRED series are public domain, others belong to their publisher |
-| VIX, VIX3M, SKEW (CBOE, via FRED or CBOE) | Check CBOE terms before committing; otherwise obtained by `download_data.py` |
-| Yahoo Finance prices | Yahoo's terms restrict redistribution: obtained by `download_data.py` |
-| CEDIF (Bloomberg / OptionMetrics) | No: licensed data, not redistributable in a public repository. Instructions in `data/cedif/README.md` |
+Exploratory scripts, kept for transparency: `delta_hedge.py` (first simulation), `deep_hedge.py` (network class and
+first simulation), `backtest_real.py` and `backtest_bootstrap.py` (shared functions and first backtests),
+`enhance_objective.py` (choice of lambda), `tune_validated.py` (alternative settings, none kept).
 
-Where data cannot be committed, the code that obtains it and this statement of its licence
-are included instead, as requirement 4.15 allows. The core results must not depend on
-CEDIF data, so that anyone can reproduce them from free sources.
+## Data and licence
 
-## 10. Repository layout (requirements 4.7-4.9)
+OptionMetrics IvyDB US v7.0, accessed at CEDIF, HEC Lausanne. **The licence does not allow redistribution, so the data
+are not in this repository.** To obtain them, ask CEDIF for access, run step 1 on the folders with the monthly
+history files (December 1999 to August 2025), then copy these files into `data/raw/`:
 
-```
-src/            shared Python modules (data download and cleaning; later: pricing,
-                hedging, ES), imported wherever needed, never copied
-notebooks/      one notebook per stage, each runs top to bottom in a fresh kernel:
-                01_data_check, 02_pricing_and_delta_hedge, 03_ml_hedges, 04_results
-data/           raw/ and processed/ (where licences allow), cedif/ instructions
-figures/        every figure in the paper, produced by code in this repository
-paper/          the SIAM paper (PDF) and its sources
-```
+`IVYSECPR_SPX_ALL.txt`, `IVYIDXDV_SPX_ALL.txt`, `IVYVSURF_SPX_ALL.txt`, `IVYZEROC_ALL.txt`, `IVYSECURD.zip`
 
-## 11. What I code myself (the interview-critical parts)
+The files in `results/` contain only profits and losses computed by this project.
 
-- Closed-form price and delta of a down-and-in put (Reiner-Rubinstein, in Hull).
-- The hedging P&L loop with transaction costs.
-- Expected Shortfall and the walk-forward split.
+## Tools
 
-## 12. AI use
-
-Data scripts drafted with Claude (Anthropic), then reviewed, tested and run by the author.
-To be listed in the paper's appendix, as the course requires.
+Most of the code was written with Claude (Anthropic), as stated in each file and in the appendix of the paper.

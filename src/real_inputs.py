@@ -112,13 +112,13 @@ def make_figure(df, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    ink, ink2, grid, surface = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+    ink, ink2, grid, surface = "#0b0b0b", "#52514e", "#e4e3df", "white"
     c1, c2 = "#2a78d6", "#eb6834"
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": ink2,
+    plt.rcParams.update({"font.size": 8, "axes.edgecolor": ink2,
                          "axes.labelcolor": ink2, "xtick.color": ink2,
                          "ytick.color": ink2, "text.color": ink})
 
-    fig, axes = plt.subplots(3, 1, figsize=(8, 7.5), sharex=True,
+    fig, axes = plt.subplots(3, 1, figsize=(5.1, 5.0), sharex=True,
                              facecolor=surface, constrained_layout=True)
     for ax in axes:
         ax.set_facecolor(surface)
@@ -127,24 +127,24 @@ def make_figure(df, path):
             ax.spines[s].set_visible(False)
 
     a = axes[0]
-    a.plot(df.index, df["spot"], color=c1, lw=1.2)
-    a.set_title("S&P 500 index level", loc="left", fontsize=10)
+    a.plot(df.index, df["spot"], color=c1, lw=0.8)
+    a.set_title("S&P 500 index level", loc="left", fontsize=8.5)
 
     a = axes[1]
-    a.plot(df.index, 100 * df["sigma_70"], color=c2, lw=1.0, label="strike 70 % (barrier)")
-    a.plot(df.index, 100 * df["sigma_atm"], color=c1, lw=1.0, label="strike 100 % (at the money)")
+    a.plot(df.index, 100 * df["sigma_70"], color=c2, lw=0.7, label="barrier (70 %)")
+    a.plot(df.index, 100 * df["sigma_atm"], color=c1, lw=0.7, label="at the money (100 %)")
     a.set_title("1-year implied volatility, % (OptionMetrics, 365-day put smile)",
-                loc="left", fontsize=10)
-    a.legend(frameon=False, loc="upper right", fontsize=8)
+                loc="left", fontsize=8.5)
+    a.legend(frameon=False, loc="upper left", fontsize=7)
 
     a = axes[2]
-    a.plot(df.index, df["coupon_70_pct"], color=c2, lw=1.0, label="priced with barrier vol")
-    a.plot(df.index, df["coupon_atm_pct"], color=c1, lw=1.0, label="priced with at-the-money vol")
+    a.plot(df.index, df["coupon_70_pct"], color=c2, lw=0.7, label="barrier vol")
+    a.plot(df.index, df["coupon_atm_pct"], color=c1, lw=0.7, label="at-the-money vol")
     a.set_title("BRC par coupon, % p.a. (1y, strike 100 %, barrier 70 %, daily)",
-                loc="left", fontsize=10)
-    a.legend(frameon=False, loc="upper right", fontsize=8)
+                loc="left", fontsize=8.5)
+    a.legend(frameon=False, loc="upper left", fontsize=7)
 
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
 
 

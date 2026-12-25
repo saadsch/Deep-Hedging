@@ -22,13 +22,13 @@ pip install -r requirements.txt
 |---|---|---|---|---|
 | 1 | `extraction/extract_cedif.ps1` | keeps the S&P 500 rows of the raw files (at CEDIF, Windows) | ~1.5 h | yes |
 | 2 | `python src/build_dataset.py` | cleans the data, writes `data/clean/` | 1 min | yes |
-| 3 | `python src/real_inputs.py` | daily rate, dividend yield, volatilities, fair coupon (figure 1) | 2 min | yes |
+| 3 | `python src/real_inputs.py` | daily rate, dividend yield, volatilities, fair coupon and its figure | 2 min | yes |
 | 4 | `python -u src/simulation_check.py` | controlled experiment in a simulated market | 2 min | no |
 | 5 | `python -u src/both_sides.py` | **main experiment**, bank and investor | 10 min | yes |
 | 6 | `python -u src/option_hedge.py` | investor's side with an added option | 4 min | yes |
 | 7 | `python src/short_benchmark.py` | investor's side, constant index shorts | 10 s | yes |
 | 8 | `python src/analyse_results.py` | confidence intervals and diagnosis | 10 s | no |
-| 9 | `python src/make_paper_assets.py` | all results tables and figures 2-3 | 10 s | no |
+| 9 | `python src/make_paper_assets.py` | all results tables and the other figures | 10 s | no |
 
 Everything runs in the course's Nuvolos workspace (1 vCPU, 4 GB). No other resource is needed. Seeds are fixed.
 Without the licensed data, steps 4, 8 and 9 still run, because the results of steps 5-7 are saved in `results/`.

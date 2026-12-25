@@ -112,24 +112,50 @@ def style(ax):
 
 
 def figures():
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK, "xtick.color": INK, "ytick.color": INK})
+    plt.rcParams.update({"font.size": 8, "axes.edgecolor": INK, "xtick.color": INK, "ytick.color": INK})
     p = pd.read_csv("results/both_sides_per_brc.csv", parse_dates=["issue"]).sort_values("issue")
-    fig, axes = plt.subplots(2, 1, figsize=(7, 5.2), sharex=True, constrained_layout=True)
+    fig, axes = plt.subplots(2, 1, figsize=(5.1, 3.7), sharex=True, constrained_layout=True)
     for ax, side, t in zip(axes, (BANK, INV), ("Bank (long the put)", "Investor (short the put)")):
         style(ax)
         ax.axhline(0, color=INK, lw=0.8)
         for k, c in (("BS delta", BLUE), ("network de-meaned", ORANGE)):
             v = p[[x for x in p if x.startswith(f"sigma_atm|{side}|{k}|")]].mean(axis=1)
-            ax.plot(p.issue, v, color=c, lw=1.2, label=NAMES[k])
-        ax.set_title(t, loc="left", fontsize=10)
-        ax.set_ylabel("P&L per 1,000 notional")
-    axes[0].legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(0.45, 1.0))
+            line = pd.Series(v.to_numpy(), index=p.issue)
+            # products straddling the July 2012 cut are not tested: leave a visible gap
+            line[pd.Timestamp("2011-12-31")] = np.nan
+            line = line.sort_index()
+            ax.plot(line.index, line, color=c, lw=1.0, label=NAMES[k])
+        ax.set_title(t, loc="left", fontsize=9)
+        ax.set_ylabel("P&L per 1,000")
+    axes[0].legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(0.42, 1.0))
     axes[1].set_xlabel("issue date of the product")
-    fig.savefig(FIG / "pnl_by_issue.png", dpi=200)
+    fig.savefig(FIG / "pnl_by_issue.png", dpi=300)
+    plt.close(fig)
+
+    # headline: CVaR of the delta hedge and of the network, simulated and real
+    sim = pd.read_csv("results/simulation_check.csv").groupby(["side", "strategy"]).CVaR5.mean()
+    real = pd.read_csv("results/both_sides.csv")
+    real = real[real.vol == "sigma_atm"].groupby(["side", "strategy"]).CVaR5.mean()
+    fig, axes = plt.subplots(1, 2, figsize=(5.1, 2.1), constrained_layout=True)
+    for ax, t, v in ((axes[0], "Simulated market", {k: (sim[k, "BS delta"], sim[k, "network"]) for k in (BANK, INV)}),
+                     (axes[1], "Real prices, 1999-2025",
+                      {k: (real[k, "BS delta"], real[k, "network de-meaned"]) for k in (BANK, INV)})):
+        style(ax)
+        for i, k in enumerate((BANK, INV)):
+            for off, val, c, n in ((-0.19, v[k][0], BLUE, "BS delta"), (0.19, v[k][1], ORANGE, "Network")):
+                ax.bar(i + off, -val, width=0.35, color=c, label=n if i == 0 else None)
+                ax.text(i + off, -val, f"{-val:.0f}", ha="center", va="bottom", fontsize=8)
+        ax.set_xticks([0, 1], ["Bank", "Investor"])
+        ax.margins(y=0.15)
+        ax.set_title(t, loc="left", fontsize=9)
+    axes[0].set_ylabel("loss per 1,000")
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, fontsize=8, ncol=2,
+               loc="outside upper center")
+    fig.savefig(FIG / "headline.png", dpi=300)
     plt.close(fig)
 
     d = pd.read_csv("results/differences_vs_bs.csv")
-    fig, ax = plt.subplots(figsize=(7, 3.0), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(5.1, 2.2), constrained_layout=True)
     ax.grid(axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
@@ -143,9 +169,9 @@ def figures():
                       (", ATM premium" if vol == "sigma_atm" else ", barrier-vol premium"))
     ax.axvline(0, color=INK, lw=1)
     ax.set_yticks(range(4)[::-1], labels)
-    ax.set_xlabel(r"change in CVaR$_{5\%}$ against BS delta, per 1,000 (right of zero = network better)")
+    ax.set_xlabel(r"change in CVaR$_{5\%}$ against BS delta (right of zero = network better)")
     fig.legend(*ax.get_legend_handles_labels(), frameon=False, fontsize=8, ncol=2, loc="outside upper center")
-    fig.savefig(FIG / "cvar_differences.png", dpi=200)
+    fig.savefig(FIG / "cvar_differences.png", dpi=300)
     plt.close(fig)
 
 
@@ -155,6 +181,6 @@ if __name__ == "__main__":
     tables()
     figures()
     (Path("paper") / "figures").mkdir(exist_ok=True)          # copies for LaTeX
-    for f in ("brc_par_coupon.png", "pnl_by_issue.png", "cvar_differences.png"):
+    for f in ("headline.png", "brc_par_coupon.png", "pnl_by_issue.png", "cvar_differences.png"):
         shutil.copy(FIG / f, Path("paper") / "figures" / f)
-    print("written:", *sorted(x.name for x in TAB.glob("*.tex")), "and 2 figures")
+    print("written:", *sorted(x.name for x in TAB.glob("*.tex")), "and 3 figures")

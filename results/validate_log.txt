@@ -1,0 +1,51 @@
+fold A: fit on 1999-12-01 -> 2007-06-29, validate on 48 BRCs issued 2007-07-02 -> 2011-06-01
+fold B: fit on 2012-07-02 -> 2019-06-28, validate on 62 BRCs issued 2019-07-01 -> 2024-08-01
+  base     seed 0 done  (0.5 min)
+  base     seed 1 done  (1.1 min)
+  base     seed 2 done  (1.6 min)
+  block63  seed 0 done  (2.1 min)
+  block63  seed 1 done  (2.6 min)
+  block63  seed 2 done  (3.1 min)
+  adj06    seed 0 done  (3.6 min)
+  adj06    seed 1 done  (4.2 min)
+  adj06    seed 2 done  (4.7 min)
+  long     seed 0 done  (6.1 min)
+  long     seed 1 done  (7.5 min)
+  long     seed 2 done  (8.9 min)
+
+VALIDATION results (P&L per BRC on 1,000; higher is better except std)
+
+  config seed  real_mean  real_std  real_CVaR5  real_worst  boot_mean  boot_CVaR5
+BS delta    -     -28.33     64.18     -194.34     -359.48     -24.73     -197.10
+    base    0     -20.84     62.40     -178.76     -303.81     -17.16     -190.83
+    base    1     -22.50     59.65     -175.64     -318.03     -18.29     -192.01
+    base    2     -22.13     60.19     -178.24     -318.67     -17.89     -192.47
+ block63    0     -24.32     52.02     -164.93     -265.96     -14.59     -178.68
+ block63    1     -25.81     51.46     -165.66     -273.41     -14.68     -179.17
+ block63    2     -27.26     50.62     -165.17     -283.26     -15.24     -176.51
+   adj06    0     -14.85     62.37     -169.09     -295.51     -16.19     -204.20
+   adj06    1     -17.73     58.96     -166.58     -315.92     -17.34     -203.06
+   adj06    2     -16.72     59.94     -169.22     -309.82     -16.70     -203.76
+    long    0     -18.60     66.13     -179.07     -300.99     -16.95     -190.03
+    long    1     -19.07     64.73     -177.59     -298.60     -17.53     -189.63
+    long    2     -18.79     64.64     -175.89     -292.37     -17.64     -190.76
+     ens  all     -21.82     60.68     -177.48     -313.51     -17.78     -191.64
+
+base seed spread: real CVaR 3.12, boot CVaR 1.63, mean 1.67
+
+SELECTION (change kept only if it passes the pre-set rule):
+  block63  drop  dCVaR real [13.83, 9.97, 13.07]  dCVaR boot [12.15, 12.84, 15.96]  dmean -3.97
+  adj06    drop  dCVaR real [9.67, 9.05, 9.01]  dCVaR boot [-13.37, -11.05, -11.29]  dmean 5.39
+  long     drop  dCVaR real [-0.31, -1.95, 2.34]  dCVaR boot [0.8, 2.38, 1.71]  dmean 3.0
+  ens      drop  dCVaR real 0.06  dCVaR boot 0.13  dmean 0.0
+
+FINAL CONFIGURATION: {'block': 21, 'max_adj': 0.3, 'n_iter': 300, 'ensemble': False}
+
+DIAGNOSTICS (base networks, real validation BRCs, both folds):
+  seed 0: at the +/-0.3 limit 0.0% of the time
+  seed 1: at the +/-0.3 limit 0.0% of the time
+  seed 2: at the +/-0.3 limit 0.0% of the time
+  average P&L gap deep - BS: 6.20 per BRC, of which extra transaction costs: 0.60 (avg costs: BS 2.81, deep 2.21)
+
+saved results/validation_choice.json and results/validation_table.csv
+next: python src/tune_validated.py test   (runs ONCE)

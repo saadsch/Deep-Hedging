@@ -1,0 +1,32 @@
+285 test BRCs, average DIP premium 24.1, average put price 73.4 per 1,000
+  seed 0 done (1.2 min); h=0 average share position vs BS: -0.1329 per put
+  seed 1 done (2.3 min); h=0 average share position vs BS: -0.1284 per put
+  seed 2 done (3.3 min); h=0 average share position vs BS: -0.1242 per put
+
+P&L per BRC on 1,000 (higher is better, except std)
+
+strategy    h seed   mean   std    VaR5   CVaR5   worst
+BS delta 0.00    - -19.14 47.97 -123.60 -164.65 -359.48
+BS delta 0.25    - -21.21 43.49 -107.58 -153.22 -355.19
+BS delta 0.50    - -23.45 39.51  -98.09 -144.47 -350.95
+    deep 0.00    0 -22.64 35.65 -104.04 -133.87 -238.35
+    deep 0.25    0 -23.26 35.56  -97.32 -123.42 -217.71
+    deep 0.50    0 -24.77 33.75  -88.27 -108.27 -205.43
+    deep 0.00    1 -22.43 37.18 -109.54 -136.28 -242.09
+    deep 0.25    1 -23.08 35.40  -96.47 -125.17 -222.62
+    deep 0.50    1 -24.31 33.76  -85.57 -110.12 -207.20
+    deep 0.00    2 -22.03 36.53 -105.06 -136.93 -249.37
+    deep 0.25    2 -22.72 35.19  -99.90 -127.32 -229.70
+    deep 0.50    2 -24.12 33.69  -86.23 -112.77 -213.85
+
+Average over seeds:
+                mean    std    VaR5   CVaR5   worst
+strategy h                                         
+BS delta 0.00 -19.14  47.97 -123.60 -164.65 -359.48
+         0.25 -21.21  43.49 -107.58 -153.22 -355.19
+         0.50 -23.45  39.51  -98.09 -144.47 -350.95
+deep     0.00 -22.37  36.45 -106.22 -135.69 -243.27
+         0.25 -23.02  35.39  -97.89 -125.30 -223.34
+         0.50 -24.40  33.73  -86.69 -110.39 -208.83
+
+saved results/option_hedge.csv and results/option_hedge_per_brc.csv

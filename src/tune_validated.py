@@ -1,7 +1,7 @@
 """
 tune_validated.py
 -----------------
-Improve the deep hedge WITHOUT overfitting the test BRCs.
+Tune the deep hedge on a time-ordered validation split inside each fold.
 
 Two stages, run in this order:
 
@@ -12,7 +12,10 @@ VALIDATE
   Each fold's training history is split again in time:
     fold A: fit on 1999-12 -> 2007-06, validate on BRCs living in 2007-07 -> 2012-06 (2008 crisis)
     fold B: fit on 2012-07 -> 2019-06, validate on BRCs living in 2019-07 -> 2025-08 (Covid, 2022)
-  The test BRCs (the other half of history) are never touched in this stage.
+  Within a fold, its own test BRCs are not used. ACROSS folds they overlap: each
+  fold's validation window lies in the other fold's test half, so the validation
+  BRCs are a subset of the 285 pooled test BRCs. Lambda and de-meaning had also
+  been chosen on those 285 BRCs. This is a robustness check, not independent proof.
 
   Configurations, fixed BEFORE seeing any result (each is ONE change from the baseline):
     base    block 21 days, correction +/-0.3, 300 iterations     (current best model, lambda = 1)
@@ -43,7 +46,7 @@ TEST
   Reads results/validation_choice.json, trains the final configuration on each FULL
   training half (3 seeds), evaluates once on the 285 test BRCs, and compares with
   BS delta and with base. It refuses to run twice (results/final_test.csv exists),
-  so the test set is used exactly once.
+  so this script evaluates it only once (earlier scripts already used it).
 """
 
 import json
@@ -241,8 +244,8 @@ def validate():
     c_bs = np.concatenate([run([], 0.3, f[2])[1] for f in folds])
     p_nn = np.concatenate(pnl_nn); c_nn = np.concatenate(cost_nn)
     gap, cost_gap = p_nn.mean() - p_bs.mean(), c_nn.mean() - c_bs.mean()
-    print(f"  average P&L gap deep - BS: {gap:.2f} per BRC, of which extra "
-          f"transaction costs: {-cost_gap:.2f} (avg costs: BS {c_bs.mean():.2f}, "
+    print(f"  average P&L gap deep - BS (seed {SEEDS[-1]}): {gap:+.2f} per BRC, of which "
+          f"transaction costs contribute {-cost_gap:+.2f} (avg costs: BS {c_bs.mean():.2f}, "
           f"deep {c_nn.mean():.2f})")
 
     CHOICE.write_text(json.dumps({"final": final, "decisions": decisions,

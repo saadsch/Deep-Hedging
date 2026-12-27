@@ -1,7 +1,7 @@
 # Can a neural network hedge a barrier reverse convertible better than Black-Scholes?
 
 Semester project, Advanced Data Analytics, HEC Lausanne (Prof. D. Karyampas), autumn 2026.
-Author: Saad Chraibi. Paper: `paper.pdf`. Recording: **LINK TO ADD**.
+Author: Saad Chraibi. Paper: `paper.pdf`. Recording: [watch the video](https://unils-my.sharepoint.com/:v:/r/personal/saad_chraibi_unil_ch/_layouts/15/stream.aspx?id=%2Fpersonal%2Fsaad_chraibi_unil_ch%2FDocuments%2FRPReplay_Final1798368852.mov&share=cQp6mzYM9vTDRqs_0-pCVYpYEgUDupupTTyFpJS3htvJI7T3zA).
 
 A barrier reverse convertible (BRC) contains a down-and-in put, sold by the investor and bought by the issuing
 bank. This project hedges that put daily on 285 real one-year products (S&P 500, 1999-2025) with the

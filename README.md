@@ -10,13 +10,23 @@ Black-Scholes delta and with a neural network trained to limit tail losses, for 
 **Result.** For the bank, the network is worse than the delta hedge; for the investor, it is better. On both
 sides it mainly learns to hold less of the index, which protects a put seller and exposes a put buyer.
 
-## Install
+## Run everything with one command
 
 ```bash
+git clone https://github.com/saadsch/Deep-Hedging.git
+cd Deep-Hedging
 pip install -r requirements.txt
+python main.py
 ```
 
-## Run, in this order (from the project root)
+- **Without the licensed data (about 3 minutes):** runs the tests and the simulated experiment, then rebuilds all results
+  tables (`paper/tables/`) and three of the four figures (`figures/`) from the saved results. The other steps are skipped.
+- **With the data in `data/raw/` (about 20 minutes):** runs everything, including the real-price experiment.
+  `python main.py --quick` skips the steps that need the data.
+
+Tested on Linux with Python 3.13, numpy 2.5, pandas 3.1, scipy 1.18, matplotlib 3.11 and pyarrow 27.
+
+## The steps one by one, in this order (from the project root)
 
 | Step | Command | What it does | Time | Licensed data? |
 |---|---|---|---|---|
@@ -30,7 +40,7 @@ pip install -r requirements.txt
 | 8 | `python src/analyse_results.py` | confidence intervals and diagnosis | 10 s | no |
 | 9 | `python src/make_paper_assets.py` | all results tables and the other figures | 10 s | no |
 
-Everything runs in the course's Nuvolos workspace (1 vCPU, 4 GB). No other resource is needed. Seeds are fixed.
+`main.py` runs the tests and steps 2 to 9. Everything runs in the course's Nuvolos workspace (1 vCPU, 4 GB). No other resource is needed. Seeds are fixed.
 Without the licensed data, steps 4, 8 and 9 still run, because the results of steps 5-7 are saved in `results/`.
 
 Tests, without licensed data: `python tests/test_core.py`
